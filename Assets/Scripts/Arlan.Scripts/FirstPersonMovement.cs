@@ -22,12 +22,14 @@ public class FirstPersonMovement : NetworkBehaviour
    
 
     private CharacterController controller;
+    private PlayerHealth playerHealth;
     private float verticalVelocity;
     private float cameraPitch;
 
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
+        playerHealth = GetComponent<PlayerHealth>();
         if (playerCamera != null) playerCamera.enabled = false;
         if (playerAudio != null) playerAudio.enabled = false;
     }
@@ -55,6 +57,8 @@ public class FirstPersonMovement : NetworkBehaviour
 
         if (keyboard.escapeKey.wasPressedThisFrame) SetCursorLock(false);
         else if (mouse.leftButton.wasPressedThisFrame) SetCursorLock(true);
+
+        if (playerHealth != null && !playerHealth.CanPlay) return;
 
         bool locked = Cursor.lockState == CursorLockMode.Locked;
         if (locked)
