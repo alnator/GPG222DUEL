@@ -18,6 +18,17 @@ public class PlayerPickup : NetworkBehaviour
     private GameObject localDummy;
     private bool waitingForPickup;
     private bool waitingForThrow;
+    private PlayerHealth playerHealth;
+
+    private void Awake()
+    {
+        playerHealth = GetComponent<PlayerHealth>();
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        ClearLocalDummy();
+    }
 
     private void Update()
     {
@@ -26,6 +37,11 @@ public class PlayerPickup : NetworkBehaviour
             ClearLocalDummy();
         else if (predictedObject == null && localDummy != null)
             ClearLocalDummy();
+        if (playerHealth != null && !playerHealth.CanPlay)
+        {
+            ClearLocalDummy();
+            return;
+        }
         if (Cursor.lockState != CursorLockMode.Locked) return;
         if (playerCamera == null || holdPoint == null) return;
 
@@ -66,6 +82,7 @@ public class PlayerPickup : NetworkBehaviour
 
     private bool TryPickupOnServer(Vector3 direction, ulong requestedObjectId)
     {
+        if (playerHealth != null && !playerHealth.CanPlay) return false;
         if (heldObject != null || playerCamera == null || holdPoint == null) return false;
         if (!IsValidDirection(direction)) return false;
         if (!Physics.Raycast(playerCamera.transform.position, direction.normalized,
@@ -90,7 +107,8 @@ public class PlayerPickup : NetworkBehaviour
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
     private void ThrowRpc(Vector3 direction)
     {
-        if (heldObject == null || !IsValidDirection(direction))
+        if ((playerHealth != null && !playerHealth.CanPlay) ||
+            heldObject == null || !IsValidDirection(direction))
         {
             ThrowResultRpc(false);
             return;
