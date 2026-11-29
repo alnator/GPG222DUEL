@@ -16,6 +16,11 @@ public class FirstPersonMovement : NetworkBehaviour
     [SerializeField] private float mouseSensitivity = 0.1f;
     [SerializeField] private float lookLimit = 85f;
 
+    [Header("Ladder")]
+    [SerializeField] private float climbSpeed = 3f;
+    private bool onLadder;
+   
+
     private CharacterController controller;
     private float verticalVelocity;
     private float cameraPitch;
@@ -60,7 +65,7 @@ public class FirstPersonMovement : NetworkBehaviour
             playerCamera.transform.localRotation = Quaternion.Euler(cameraPitch, 0f, 0f);
         }
 
-        // Gravity continues even while the cursor is released.
+        
         Vector2 input = Vector2.zero;
         if (locked)
         {
@@ -75,13 +80,33 @@ public class FirstPersonMovement : NetworkBehaviour
         if (locked && controller.isGrounded && keyboard.spaceKey.wasPressedThisFrame)
             verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
 
-        verticalVelocity += gravity * Time.deltaTime;
+      
+        bool climbing = onLadder && locked && keyboard.wKey.isPressed;
+        if (climbing)
+        {
+            verticalVelocity = climbSpeed;
+            input = Vector2.zero;
+        }
+        else verticalVelocity += gravity * Time.deltaTime;
+        
+
         Vector3 horizontal = transform.right * input.x + transform.forward * input.y;
         CollisionFlags collisions = controller.Move(
             (horizontal * speed + Vector3.up * verticalVelocity) * Time.deltaTime);
         if ((collisions & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
             verticalVelocity = 0f;
     }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (other.CompareTag("Ladder")) onLadder = true;
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        if (other.CompareTag("Ladder")) onLadder = false;
+    }
+    
 
     private void SetCursorLock(bool locked)
     {
