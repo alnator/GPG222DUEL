@@ -199,6 +199,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
   ShowTopMostFoldoutHeaderGroup: 1
+  healthBarPrefab: {fileID: 100104, guid: 37ccdc833ac447d58edc2c81baa599a2, type: 3}
   Health:
     UpdateTraits:
       MinSecondsBetweenUpdates: 0
