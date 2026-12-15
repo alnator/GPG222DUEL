@@ -3,10 +3,13 @@ using UnityEngine;
 
 public class PlayerHealth : NetworkBehaviour
 {
-    public NetworkVariable<int> Health = new NetworkVariable<int>(100);
+    public const int MaxHealth = 100;
+    public NetworkVariable<int> Health = new NetworkVariable<int>(MaxHealth);
     public bool IsDead => Health.Value <= 0;
     public bool CanPlay => !IsDead && (RoundManager.Instance == null || RoundManager.Instance.CanPlay);
 
+    [SerializeField] private PlayerHealthBar healthBarPrefab;
+    private PlayerHealthBar healthBar;
     private Renderer[] playerRenderers;
     private Collider[] playerColliders;
 
@@ -20,11 +23,23 @@ public class PlayerHealth : NetworkBehaviour
     {
         Health.OnValueChanged += OnHealthChanged;
         ApplyDeathState();
+
+        // Each client creates a HUD only for their own character.
+        if (IsClient && IsOwner && healthBarPrefab != null)
+        {
+            healthBar = Instantiate(healthBarPrefab);
+            healthBar.SetHealth(Health.Value);
+        }
     }
 
     public override void OnNetworkDespawn()
     {
         Health.OnValueChanged -= OnHealthChanged;
+        if (healthBar != null)
+        {
+            healthBar.gameObject.SetActive(false);
+            Destroy(healthBar.gameObject);
+        }
     }
 
     public void TakeDamage(int amount)
@@ -39,6 +54,7 @@ public class PlayerHealth : NetworkBehaviour
     private void OnHealthChanged(int oldValue, int newValue)
     {
         Debug.Log($"{name} health: {oldValue} -> {newValue}");
+        if (healthBar != null) healthBar.SetHealth(newValue);
         ApplyDeathState();
 
         if (newValue < oldValue && newValue > 0)
