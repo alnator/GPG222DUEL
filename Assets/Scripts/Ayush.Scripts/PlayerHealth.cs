@@ -9,11 +9,18 @@ public class PlayerHealth : NetworkBehaviour
 
     private Renderer[] playerRenderers;
     private Collider[] playerColliders;
+    private Color[] originalColors;
+    private Animator animator;
 
     private void Awake()
     {
         playerRenderers = GetComponentsInChildren<Renderer>();
         playerColliders = GetComponents<Collider>();
+        animator = GetComponentInChildren<Animator>();
+
+        originalColors = new Color[playerRenderers.Length];
+        for (int i = 0; i < playerRenderers.Length; i++)
+            originalColors[i] = playerRenderers[i].material.color;
     }
 
     public override void OnNetworkSpawn()
@@ -51,16 +58,15 @@ public class PlayerHealth : NetworkBehaviour
 
     private void ResetColor()
     {
-        foreach (Renderer playerRenderer in playerRenderers)
-            playerRenderer.material.color = Color.white;
+        for (int i = 0; i < playerRenderers.Length; i++)
+            playerRenderers[i].material.color = originalColors[i];
     }
 
     private void ApplyDeathState()
     {
-        foreach (Renderer playerRenderer in playerRenderers)
-            playerRenderer.enabled = !IsDead;
-
         foreach (Collider playerCollider in playerColliders)
             playerCollider.enabled = !IsDead;
+
+        if (animator != null) animator.SetBool("IsDead", IsDead);
     }
 }

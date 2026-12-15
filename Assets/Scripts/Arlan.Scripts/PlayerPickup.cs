@@ -9,6 +9,9 @@ public class PlayerPickup : NetworkBehaviour
     [SerializeField] private float pickupDistance = 3f;
     [SerializeField] private float throwForce = 10f;
     [SerializeField] private LayerMask interactionMask = ~0;
+    [SerializeField] private Transform handHoldPoint;
+    [SerializeField] private float throwDelay = 0.5f;
+    [SerializeField] private float pickupDelay = 0.3f;
 
     // Used only on the server. Every player can hold one item.
     private PickupObject heldObject;
@@ -46,14 +49,24 @@ public class PlayerPickup : NetworkBehaviour
         if (playerCamera == null || holdPoint == null) return;
 
         if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
-            BeginLocalPickup();
+            Invoke(nameof(BeginLocalPickup), pickupDelay);
 
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame &&
             predictedObject != null && !waitingForPickup && !waitingForThrow)
         {
             waitingForThrow = true;
-            ThrowRpc(playerCamera.transform.forward);
+            Invoke(nameof(SendThrow), throwDelay);
         }
+    }
+
+    private void SendThrow()
+    {
+        Vector3 target = playerCamera.transform.position + playerCamera.transform.forward * 50f;
+        if (Physics.Raycast(playerCamera.transform.position, playerCamera.transform.forward,
+                out RaycastHit hit, 50f, interactionMask, QueryTriggerInteraction.Ignore))
+            target = hit.point;
+
+        ThrowRpc((target - handHoldPoint.position).normalized);
     }
 
     private void BeginLocalPickup()
@@ -91,7 +104,7 @@ public class PlayerPickup : NetworkBehaviour
 
         PickupObject item = hit.collider.GetComponentInParent<PickupObject>();
         if (item == null || item.NetworkObjectId != requestedObjectId) return false;
-        if (!item.TryPickup(holdPoint)) return false;
+        if (!item.TryPickup(handHoldPoint)) return false;
         heldObject = item;
         return true;
     }
@@ -117,7 +130,7 @@ public class PlayerPickup : NetworkBehaviour
         heldObject.ThrowsCount();
         heldObject = null;
         ThrowResultRpc(true);
-        
+
     }
 
     [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
