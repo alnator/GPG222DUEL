@@ -2099,6 +2099,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 620054964560444541, guid: 666e5423c8604f54ba24336d7fe7c82a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -7.66
+      objectReference: {fileID: 0}
+    - target: {fileID: 620054964560444541, guid: 666e5423c8604f54ba24336d7fe7c82a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.02
+      objectReference: {fileID: 0}
+    - target: {fileID: 620054964560444541, guid: 666e5423c8604f54ba24336d7fe7c82a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -7.86
+      objectReference: {fileID: 0}
     - target: {fileID: 1461134787343720486, guid: 666e5423c8604f54ba24336d7fe7c82a, type: 3}
       propertyPath: m_LocalPosition.x
       value: -16.01264
@@ -2142,6 +2154,18 @@ PrefabInstance:
     - target: {fileID: 2237496222261115548, guid: 666e5423c8604f54ba24336d7fe7c82a, type: 3}
       propertyPath: m_Name
       value: GPG222 Final Map
+      objectReference: {fileID: 0}
+    - target: {fileID: 6427535926889994284, guid: 666e5423c8604f54ba24336d7fe7c82a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 7.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 6427535926889994284, guid: 666e5423c8604f54ba24336d7fe7c82a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.04
+      objectReference: {fileID: 0}
+    - target: {fileID: 6427535926889994284, guid: 666e5423c8604f54ba24336d7fe7c82a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 7.81
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

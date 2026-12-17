@@ -6,6 +6,7 @@ using UnityEngine.InputSystem;
 public class FirstPersonMovement : NetworkBehaviour
 {
     [SerializeField] private Camera playerCamera;
+    [SerializeField] private Transform cameraPivot;
     [SerializeField] private AudioListener playerAudio;
     [Header("Movement")]
     [SerializeField] private float walkSpeed = 5f;
@@ -15,21 +16,17 @@ public class FirstPersonMovement : NetworkBehaviour
     [Header("Camera")]
     [SerializeField] private float mouseSensitivity = 0.1f;
     [SerializeField] private float lookLimit = 85f;
-
     [Header("Ladder")]
     [SerializeField] private float climbSpeed = 3f;
     private bool onLadder;
-   
 
     private CharacterController controller;
-    private PlayerHealth playerHealth;
     private float verticalVelocity;
     private float cameraPitch;
 
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
-        playerHealth = GetComponent<PlayerHealth>();
         if (playerCamera != null) playerCamera.enabled = false;
         if (playerAudio != null) playerAudio.enabled = false;
     }
@@ -58,18 +55,16 @@ public class FirstPersonMovement : NetworkBehaviour
         if (keyboard.escapeKey.wasPressedThisFrame) SetCursorLock(false);
         else if (mouse.leftButton.wasPressedThisFrame) SetCursorLock(true);
 
-        if (playerHealth != null && !playerHealth.CanPlay) return;
-
         bool locked = Cursor.lockState == CursorLockMode.Locked;
         if (locked)
         {
             Vector2 look = mouse.delta.ReadValue() * mouseSensitivity;
             transform.Rotate(Vector3.up * look.x);
             cameraPitch = Mathf.Clamp(cameraPitch - look.y, -lookLimit, lookLimit);
-            playerCamera.transform.localRotation = Quaternion.Euler(cameraPitch, 0f, 0f);
+            cameraPivot.localRotation = Quaternion.Euler(cameraPitch, 0f, 0f);
         }
 
-        
+        // Gravity continues even while the cursor is released.
         Vector2 input = Vector2.zero;
         if (locked)
         {
@@ -84,7 +79,6 @@ public class FirstPersonMovement : NetworkBehaviour
         if (locked && controller.isGrounded && keyboard.spaceKey.wasPressedThisFrame)
             verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
 
-      
         bool climbing = onLadder && locked && keyboard.wKey.isPressed;
         if (climbing)
         {
@@ -92,7 +86,6 @@ public class FirstPersonMovement : NetworkBehaviour
             input = Vector2.zero;
         }
         else verticalVelocity += gravity * Time.deltaTime;
-        
 
         Vector3 horizontal = transform.right * input.x + transform.forward * input.y;
         CollisionFlags collisions = controller.Move(
@@ -110,7 +103,6 @@ public class FirstPersonMovement : NetworkBehaviour
     {
         if (other.CompareTag("Ladder")) onLadder = false;
     }
-    
 
     private void SetCursorLock(bool locked)
     {
