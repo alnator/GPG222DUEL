@@ -19,6 +19,7 @@ public class FirstPersonMovement : NetworkBehaviour
     [Header("Ladder")]
     [SerializeField] private float climbSpeed = 3f;
     private bool onLadder;
+    public bool IsClimbing { get; private set; }
 
     private CharacterController controller;
     private float verticalVelocity;
@@ -80,6 +81,7 @@ public class FirstPersonMovement : NetworkBehaviour
             verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
 
         bool climbing = onLadder && locked && keyboard.wKey.isPressed;
+        IsClimbing = climbing;
         if (climbing)
         {
             verticalVelocity = climbSpeed;

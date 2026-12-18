@@ -38,10 +38,9 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1635535134353552769}
+  - {fileID: 4208806221040338733}
   - {fileID: 8873514931369189272}
   - {fileID: 1297059418015527288}
-  - {fileID: 4208806221040338733}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!136 &4546275649217780842
@@ -104,7 +103,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 2862683009
+  GlobalObjectIdHash: 2266982171
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -242,6 +241,14 @@ MonoBehaviour:
       NameHash: 893350877
       Synchronize: 1
       ParameterType: 9
+    - name: IsGrounded
+      NameHash: 507951781
+      Synchronize: 1
+      ParameterType: 4
+    - name: IsClimbing
+      NameHash: 332908552
+      Synchronize: 1
+      ParameterType: 4
   AnimatorParametersExpanded: 0
 --- !u!114 &8782935032592366509
 MonoBehaviour:
@@ -257,6 +264,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAnimation
   ShowTopMostFoldoutHeaderGroup: 1
   animator: {fileID: 4963028910194174722}
+  movement: {fileID: 1871498528908483281}
 --- !u!114 &2668400357097685271
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -336,10 +344,11 @@ Transform:
   m_GameObject: {fileID: 4210918561008348489}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.6, z: 0.3}
+  m_LocalPosition: {x: 0, y: 0.6, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1635535134353552769}
   m_Father: {fileID: 314424479487390847}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6714346553665638720
@@ -400,13 +409,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8196382825552936244}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.646, z: 0.483}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.6, y: 0.3, z: -2.56}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2687278344398628695}
-  m_Father: {fileID: 314424479487390847}
+  m_Father: {fileID: 4208806221040338733}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!20 &455879224988540446
 Camera:
