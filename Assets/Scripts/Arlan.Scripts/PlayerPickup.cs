@@ -5,23 +5,16 @@ using UnityEngine.InputSystem;
 public class PlayerPickup : NetworkBehaviour
 {
     [SerializeField] private Camera playerCamera;
-    [SerializeField] private Transform holdPoint;
-    [SerializeField] private float pickupDistance = 3f;
-    [SerializeField] private float throwForce = 10f;
-    [SerializeField] private LayerMask interactionMask = ~0;
     [SerializeField] private Transform handHoldPoint;
-    [SerializeField] private float throwDelay = 0.5f;
-    [SerializeField] private float pickupDelay = 0.3f;
+    [SerializeField] private OwnerNetworkAnimator networkAnimator;
+    [SerializeField] private float pickupDistance = 15f;
+    [SerializeField] private float throwForce = 25f;
 
-    // Used only on the server. Every player can hold one item.
     private PickupObject heldObject;
-
-    // Local visuals only; these fields are not synchronized.
-    private PickupObject predictedObject;
-    private GameObject localDummy;
-    private bool waitingForPickup;
-    private bool waitingForThrow;
     private PlayerHealth playerHealth;
+    private bool holding;
+    private bool throwing;
+    public Transform HandHoldPoint => handHoldPoint;
 
     private void Awake()
     {
@@ -30,133 +23,92 @@ public class PlayerPickup : NetworkBehaviour
 
     public override void OnNetworkDespawn()
     {
-        ClearLocalDummy();
+        if (IsServer && heldObject != null) heldObject.Throw(Vector3.zero);
     }
 
     private void Update()
     {
-        if (!IsSpawned || !IsOwner || !IsClient) return;
-        if (predictedObject != null && !predictedObject.IsSpawned)
-            ClearLocalDummy();
-        else if (predictedObject == null && localDummy != null)
-            ClearLocalDummy();
-        if (playerHealth != null && !playerHealth.CanPlay)
+        if (!IsSpawned || !IsOwner) return;
+
+        if (!playerHealth.CanPlay)
         {
-            ClearLocalDummy();
+            holding = false;
+            throwing = false;
             return;
         }
+
         if (Cursor.lockState != CursorLockMode.Locked) return;
-        if (playerCamera == null || holdPoint == null) return;
 
-        if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
-            Invoke(nameof(BeginLocalPickup), pickupDelay);
+        if (Keyboard.current.eKey.wasPressedThisFrame && !holding)
+            BeginPickup();
 
-        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame &&
-            predictedObject != null && !waitingForPickup && !waitingForThrow)
+        if (Mouse.current.leftButton.wasPressedThisFrame && holding && !throwing)
         {
-            waitingForThrow = true;
-            Invoke(nameof(SendThrow), throwDelay);
+            throwing = true;
+            networkAnimator.SetTrigger("Throw");
         }
     }
 
-    private void SendThrow()
+    private void BeginPickup()
     {
-        Vector3 target = playerCamera.transform.position + playerCamera.transform.forward * 50f;
-        if (Physics.Raycast(playerCamera.transform.position, playerCamera.transform.forward,
-                out RaycastHit hit, 50f, interactionMask, QueryTriggerInteraction.Ignore))
-            target = hit.point;
-
-        ThrowRpc((target - handHoldPoint.position).normalized);
-    }
-
-    private void BeginLocalPickup()
-    {
-        if (predictedObject != null || waitingForPickup || waitingForThrow) return;
-        Vector3 direction = playerCamera.transform.forward;
-        if (!Physics.Raycast(playerCamera.transform.position, direction,
-                out RaycastHit hit, pickupDistance, interactionMask,
-                QueryTriggerInteraction.Ignore)) return;
+        if (!Physics.Raycast(GetAimRay(), out RaycastHit hit, pickupDistance)) return;
 
         PickupObject item = hit.collider.GetComponentInParent<PickupObject>();
-        if (item == null || !item.IsSpawned || item.IsHeld) return;
+        if (item == null || item.IsHeld) return;
 
-        predictedObject = item;
-        waitingForPickup = true;
-        // This happens before the request, without waiting for the server, to avoid latency problems.
-        localDummy = item.CreateLocalDummy(holdPoint);
-        PickupRpc(direction, item.NetworkObjectId);
+        PickupRpc(item.NetworkObjectId);
+    }
+
+    public void Release()
+    {
+        if (!IsOwner || !throwing) return;
+
+        throwing = false;
+        holding = false;
+
+        Ray ray = GetAimRay();
+        Vector3 aimPoint = ray.origin + ray.direction * 100f;
+        if (Physics.Raycast(ray, out RaycastHit hit, 100f)) aimPoint = hit.point;
+
+        ThrowRpc(aimPoint);
+    }
+
+    private Ray GetAimRay()
+    {
+        Vector3 start = playerCamera.transform.position + playerCamera.transform.forward * 3.5f;
+        return new Ray(start, playerCamera.transform.forward);
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-    private void PickupRpc(Vector3 direction, ulong requestedObjectId)
+    private void PickupRpc(ulong requestedObjectId)
     {
-        PickupResultRpc(TryPickupOnServer(direction, requestedObjectId));
-    }
+        if (heldObject != null || !playerHealth.CanPlay) return;
+        if (!NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(requestedObjectId, out NetworkObject obj)) return;
 
-    private bool TryPickupOnServer(Vector3 direction, ulong requestedObjectId)
-    {
-        if (playerHealth != null && !playerHealth.CanPlay) return false;
-        if (heldObject != null || playerCamera == null || holdPoint == null) return false;
-        if (!IsValidDirection(direction)) return false;
-        if (!Physics.Raycast(playerCamera.transform.position, direction.normalized,
-                out RaycastHit hit, pickupDistance, interactionMask,
-                QueryTriggerInteraction.Ignore)) return false;
+        PickupObject item = obj.GetComponent<PickupObject>();
+        if (item == null) return;
+        if (Vector3.Distance(transform.position, item.transform.position) > pickupDistance + 5f) return;
+        if (!item.TryPickup(handHoldPoint)) return;
 
-        PickupObject item = hit.collider.GetComponentInParent<PickupObject>();
-        if (item == null || item.NetworkObjectId != requestedObjectId) return false;
-        if (!item.TryPickup(handHoldPoint)) return false;
         heldObject = item;
-        return true;
+        PickupResultRpc();
     }
 
     [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
-    private void PickupResultRpc(bool accepted)
+    private void PickupResultRpc()
     {
-        waitingForPickup = false;
-        if (!accepted) ClearLocalDummy();
-        // If accepted, keep the dummy while carrying to avoid  network lag.
+        holding = true;
+        networkAnimator.SetTrigger("Pull");
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-    private void ThrowRpc(Vector3 direction)
+    private void ThrowRpc(Vector3 aimPoint)
     {
-        if ((playerHealth != null && !playerHealth.CanPlay) ||
-            heldObject == null || !IsValidDirection(direction))
-        {
-            ThrowResultRpc(false);
-            return;
-        }
-        heldObject.Throw(direction.normalized * throwForce);
+        if (heldObject == null || !playerHealth.CanPlay) return;
+
+        Vector3 direction = (aimPoint - handHoldPoint.position).normalized;
+        heldObject.Throw(direction * throwForce);
         heldObject.ThrowsCount();
         heldObject = null;
-        ThrowResultRpc(true);
-
-    }
-
-    [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
-    private void ThrowResultRpc(bool thrown)
-    {
-        waitingForThrow = false;
-        if (thrown) ClearLocalDummy();
-    }
-
-    private void ClearLocalDummy()
-    {
-        if (localDummy != null)
-        {
-            localDummy.SetActive(false);
-            Destroy(localDummy);
-        }
-        if (predictedObject != null) predictedObject.RestoreLocalVisual();
-        localDummy = null;
-        predictedObject = null;
-        waitingForPickup = false;
-        waitingForThrow = false;
-    }
-
-    private bool IsValidDirection(Vector3 direction)
-    {
-        float lengthSquared = direction.sqrMagnitude;
-        return lengthSquared > 0.9f && lengthSquared < 1.1f;
     }
 }

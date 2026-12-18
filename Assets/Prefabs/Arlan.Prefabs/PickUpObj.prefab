@@ -122,7 +122,7 @@ Rigidbody:
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 2
 --- !u!114 &5262417396429013012
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -163,9 +163,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PickupObject
   ShowTopMostFoldoutHeaderGroup: 1
-  dummyPrefab: {fileID: 2805441569815046808, guid: d8002ff19b491bc4aa7943763ac2ae3a, type: 3}
-  maxThrows: 10
   damage: 10
+  pullSpeed: 12
+  maxThrows: 10
 --- !u!114 &4083885266868337506
 MonoBehaviour:
   m_ObjectHideFlags: 0
