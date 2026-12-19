@@ -54,7 +54,7 @@ public class FirstPersonMovement : NetworkBehaviour
         if (keyboard == null || mouse == null) return;
 
         if (keyboard.escapeKey.wasPressedThisFrame) SetCursorLock(false);
-        else if (mouse.leftButton.wasPressedThisFrame) SetCursorLock(true);
+        else if (mouse.leftButton.wasPressedThisFrame && !(RoundManager.Instance != null && RoundManager.Instance.MatchFinished)) SetCursorLock(true);
 
         bool locked = Cursor.lockState == CursorLockMode.Locked;
         if (locked)

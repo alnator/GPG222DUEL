@@ -20,6 +20,8 @@ public class RoundManager : NetworkBehaviour
     private readonly NetworkVariable<bool> matchFinished = new NetworkVariable<bool>();
 
     public bool CanPlay => IsSpawned && roundActive.Value;
+    public bool MatchFinished => IsSpawned && matchFinished.Value;
+    public bool HostWon => hostWins.Value >= 2;
 
     private void Awake()
     {
@@ -109,6 +111,12 @@ public class RoundManager : NetworkBehaviour
         ResetMatch();
     }
 
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void RequestRematchRpc()
+    {
+        if (!matchFinished.Value) return;
+        ResetMatch();
+    }
     private void ResetMatch()
     {
         hostWins.Value = 0;
