@@ -148,7 +148,7 @@ MonoBehaviour:
   Ownership: 1
   AlwaysReplicateAsRoot: 0
   SynchronizeTransform: 1
-  m_InScenePlaced: 1
+  m_InScenePlaced: 0
   ActiveSceneSynchronization: 0
   SceneMigrationSynchronization: 0
   SpawnWithObservers: 1
@@ -224,5 +224,5 @@ MonoBehaviour:
   dropPoint: {fileID: 905221470010040656}
   orbPrefab: {fileID: 1991183092641633193, guid: daf60f1725c6fd549bd039c991334c28, type: 3}
   speed: 8
-  rotorSpeed: 1500
+  rotorSpeed: 50
   beamDistance: 15

@@ -53,6 +53,7 @@ public class PickupObject : NetworkBehaviour
     public bool TryPickup(Transform point)
     {
         if (!IsServer || isHeld.Value || point == null) return false;
+        CancelInvoke(nameof(DespawnSelf));
         rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
         holdPoint = point;
@@ -101,6 +102,12 @@ public class PickupObject : NetworkBehaviour
         }
 
         rb.AddForce(impulse, ForceMode.Impulse);
+        Invoke(nameof(DespawnSelf), 3f);
+    }
+
+    private void DespawnSelf()
+    {
+        if (IsServer && IsSpawned) NetworkObject.Despawn();
     }
 
     private void StopIgnoringThrower()
